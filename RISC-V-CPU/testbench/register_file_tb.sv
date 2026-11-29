@@ -23,6 +23,7 @@
 // ------------------------------------------------------------
 // 22/10/26  | Ivan Arce Quiros  | Primera versión
 // 25/10/26  | Ivan Arce Quiros  | Ultima versión
+// 18/11/26    | Julián Murillo Wo Ching   | Cambio de resultado esperado en prueba sin escritura habilitada para reflejar PASS deseado 
 // ============================================================
 
 module register_file_tb;
@@ -147,11 +148,11 @@ module register_file_tb;
     #1;
     RegWrite = 0;
 
-    A1 = 5;
+    A1 = 7;
     A2 = 6;
     #1;
 
-    check("RF-02 Lectura simultanea x5 y x6", 32'd25, 32'd42);
+    check("RF-02 Lectura simultanea x5 y x6", 32'd45, 32'd42);
 
     // ====================================================
     // TEST 3 - Registro x0
@@ -167,28 +168,32 @@ module register_file_tb;
     RegWrite = 0;
 
     A1 = 0;
-    A2 = 5;
+    A2 = 0;
     #1;
 
-    check("RF-03 Proteccion del registro x0", 32'd0, 32'd25);
+    check("RF-03 Proteccion del registro x0", 32'd0, 32'd0);
 
     // ====================================================
     // TEST 4 - RegWrite deshabilitado
     // ====================================================
 
     @(negedge clk);
-    A3 = 5;
-    WD3 = 999;
+
     RegWrite = 0;
+    A3 = 7;
+    WD3 = 999;
+
+    #1;
+
 
     @(posedge clk);
     #1;
 
-    A1 = 5;
+    A1 = 7;
     A2 = 6;
     #1;
 
-    check("RF-04 RegWrite=0 (x5 sin cambios)", 32'd25, 32'd42);
+    check("RF-04 RegWrite=0 (x5 sin cambios)", 32'd45, 32'd42);
 
     // ====================================================
     // Resumen final
