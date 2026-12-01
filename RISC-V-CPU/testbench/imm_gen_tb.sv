@@ -1,30 +1,29 @@
-
 `timescale 1ns/1ps
 
 // ============================================================
 // Proyecto: Procesador RISC-V Uniciclo
-// Curso: Diseño de Sistemas Digitales
-// Grupo: Ohminivoros 
+// Curso: Diseno de Sistemas Digitales
+// Grupo: 4 (Los Ohmnivoros)
 //
 // Testbench: Immediate Generator
 //
 // Descripcion:
-// Genera y extiende a 32 bits el valor inmediato contenido en
-// una instrucción RISC-V. En esta etapa del proyecto se deben
-// implementar los formatos de inmediato indicados en la
-// especificación del Capítulo 1.
+// Verifica la generacion y extension de inmediatos de
+// los formatos I, S, B y J del procesador RISC-V.
+// Incluye pruebas de regresion, valores positivos,
+// negativos y limites de representacion.
 //
 // Autor / Developer:
 // Nombre: Ivan Arce Quiros
-// Fecha de primera versión: 22/10/26
+// Fecha de primera version: 22/10/26
 //
 // Historial de modificaciones:
 // ------------------------------------------------------------
-// Fecha       | Autor              | Descripción
+// Fecha       | Autor             | Descripcion
 // ------------------------------------------------------------
-// 22/10/26  | Ivan Arce Quiros  | Primera versión
-// 25/10/26  | Ivan Arce Quiros  | Ultima versión
-//
+// 22/10/26		| Ivan Arce Quiros  | Primera Versión
+// 25/10/26 	| Ivan Arce Quiros  | Penultima Version
+// 30/11/26		| Ivan Arce Quiros  | Pruebas B/J y regresion
 // ============================================================
 
 module imm_gen_tb;
@@ -34,7 +33,7 @@ module imm_gen_tb;
     logic [1:0]  ImmSrc;
     logic [31:0] ImmExt;
 
-    // Instancia
+    // Instancia del modulo bajo prueba
     imm_gen dut (
         .Instr(Instr),
         .ImmSrc(ImmSrc),
@@ -46,7 +45,6 @@ module imm_gen_tb;
     integer passed_tests;
     integer failed_tests;
 
-    // Verificacion automatica
 
     task automatic check(
         input string       id,
@@ -55,7 +53,6 @@ module imm_gen_tb;
         begin
             total_tests = total_tests + 1;
 
-            // Comparacion del inmediato extendido
             if (ImmExt === exp_imm) begin
                 passed_tests = passed_tests + 1;
                 $display("[PASS] %s", id);
@@ -65,118 +62,153 @@ module imm_gen_tb;
                 $display("[FAIL] %s", id);
             end
 
-            // Entradas
             $display("  ENTRADAS:");
-
-            $display("    Instr: DEC=%0d | HEX=0x%08h",
-                     $signed(Instr), Instr);
+            $display("    Instr: HEX=0x%08h", Instr);
             $display("           BIN=%032b", Instr);
-
             $display("    ImmSrc=%02b", ImmSrc);
 
-            // Resultado esperado
             $display("  RESULTADO ESPERADO:");
-
             $display("    DEC=%0d | HEX=0x%08h",
                      $signed(exp_imm), exp_imm);
-
             $display("    BIN=%032b", exp_imm);
 
-            // Resultado obtenido
             $display("  RESULTADO OBTENIDO:");
-
             $display("    DEC=%0d | HEX=0x%08h",
                      $signed(ImmExt), ImmExt);
-
             $display("    BIN=%032b", ImmExt);
 
             $display("----------------------------------------");
-
         end
     endtask
 
-    // Ejecucion de pruebas
 
     initial begin
+
+        Instr = 0;
+        ImmSrc = 0;
 
         total_tests  = 0;
         passed_tests = 0;
         failed_tests = 0;
 
-        // TEST 1 - Inmediato I-type positivo (+100)
-        // ADDI x5, x6, 100
-        Instr  = 32'h06430293;
+
+        // IMM-01: ADDI con inmediato +100
+        Instr = 32'h06430293;
         ImmSrc = 2'b00;
         #10;
-        check("IMM-01 I-type positivo (+100)", 32'd100);
+        check("IMM-01 I positivo +100", 32'd100);
 
-        // TEST 2 - Inmediato I-type negativo (-20)
-        // ADDI x5, x6, -20
-        Instr  = 32'hFEC30293;
+        // IMM-02: ADDI con inmediato -20
+        Instr = 32'hFEC30293;
         ImmSrc = 2'b00;
         #10;
-        check("IMM-02 I-type negativo (-20)", -32'sd20);
+        check("IMM-02 I negativo -20", -32'sd20);
 
-
-        // TEST 3 - Inmediato S-type positivo (+100)
-        // SW x7, 100(x6)
-        Instr  = 32'h06732223;
-        ImmSrc = 2'b01;
-        #10;
-        check("IMM-03 S-type positivo (+100)", 32'd100);
-
-        // TEST 4 - Inmediato S-type negativo (-20)
-        // SW x7, -20(x6)
-        Instr  = 32'hFE732623;
-        ImmSrc = 2'b01;
-        #10;
-        check("IMM-04 S-type negativo (-20)", -32'sd20);
-
-
-        // TEST 5 - Maximo positivo I-type (+2047)
-        // ADDI x5, x6, 2047
-        Instr  = 32'h7FF30293;
+        // IMM-03: Maximo positivo I-type
+        Instr = 32'h7FF30293;
         ImmSrc = 2'b00;
         #10;
-        check("IMM-05 I-type maximo (+2047)", 32'd2047);
+        check("IMM-03 I maximo +2047", 32'd2047);
 
-        // TEST 6 - Minimo negativo I-type (-2048)
-        // ADDI x5, x6, -2048
-        Instr  = 32'h80030293;
+        // IMM-04: Minimo negativo I-type
+        Instr = 32'h80030293;
         ImmSrc = 2'b00;
         #10;
-        check("IMM-06 I-type minimo (-2048)", -32'sd2048);
+        check("IMM-04 I minimo -2048", -32'sd2048);
 
-        // TEST 7 - Maximo positivo S-type (+2047)
-        // SW x7, 2047(x6)
-        Instr  = 32'h7E732FA3;
+
+        // IMM-05: SW con desplazamiento +100
+        Instr = 32'h06732223;
         ImmSrc = 2'b01;
         #10;
-        check("IMM-07 S-type maximo (+2047)", 32'd2047);
+        check("IMM-05 S positivo +100", 32'd100);
 
-        // TEST 8 - Minimo negativo S-type (-2048)
-        // SW x7, -2048(x6)
-        Instr  = 32'h80732023;
+        // IMM-06: SW con desplazamiento -20
+        Instr = 32'hFE732623;
         ImmSrc = 2'b01;
         #10;
-        check("IMM-08 S-type minimo (-2048)", -32'sd2048);
+        check("IMM-06 S negativo -20", -32'sd20);
 
-        // Resumen final
+        // IMM-07: Maximo positivo S-type
+        Instr = 32'h7E732FA3;
+        ImmSrc = 2'b01;
+        #10;
+        check("IMM-07 S maximo +2047", 32'd2047);
+
+        // IMM-08: Minimo negativo S-type
+        Instr = 32'h80732023;
+        ImmSrc = 2'b01;
+        #10;
+        check("IMM-08 S minimo -2048", -32'sd2048);
+
+
+        // IMM-09: BEQ x1, x2, +12
+        Instr = 32'h00208663;
+        ImmSrc = 2'b10;
+        #10;
+        check("IMM-09 B positivo +12", 32'd12);
+
+        // IMM-10: BLT x3, x4, -8
+        Instr = 32'hFE41CCE3;
+        ImmSrc = 2'b10;
+        #10;
+        check("IMM-10 B negativo -8", -32'sd8);
+
+        // IMM-11: BGE con desplazamiento maximo
+        Instr = 32'h7E20DFE3;
+        ImmSrc = 2'b10;
+        #10;
+        check("IMM-11 B maximo +4094", 32'd4094);
+
+        // IMM-12: BEQ con desplazamiento minimo
+        Instr = 32'h80208063;
+        ImmSrc = 2'b10;
+        #10;
+        check("IMM-12 B minimo -4096", -32'sd4096);
+
+
+        // IMM-13: JAL x1, +20
+        Instr = 32'h014000EF;
+        ImmSrc = 2'b11;
+        #10;
+        check("IMM-13 J positivo +20", 32'd20);
+
+        // IMM-14: JAL x1, -12
+        Instr = 32'hFF5FF0EF;
+        ImmSrc = 2'b11;
+        #10;
+        check("IMM-14 J negativo -12", -32'sd12);
+
+        // IMM-15: JAL con desplazamiento maximo
+        Instr = 32'h7FFFF0EF;
+        ImmSrc = 2'b11;
+        #10;
+        check("IMM-15 J maximo +1048574", 32'd1048574);
+
+        // IMM-16: JAL con desplazamiento minimo
+        Instr = 32'h8000006F;
+        ImmSrc = 2'b11;
+        #10;
+        check("IMM-16 J minimo -1048576",
+              -32'sd1048576);
+
 
         $display("");
-        $display("========== RESUMEN IMM GEN ==========");
+        $display("========== RESUMEN IMMEDIATE GENERATOR ==========");
         $display("Pruebas ejecutadas: %0d", total_tests);
         $display("Pruebas aprobadas:  %0d", passed_tests);
         $display("Pruebas fallidas:   %0d", failed_tests);
 
         if (failed_tests != 0) begin
             $display("Estado general: FAIL");
-            $display("=================================");
-            $fatal(1, "Verificacion IMM GEN fallida: %0d pruebas.", failed_tests);
+            $display("=================================================");
+            $fatal(1,
+                   "Verificacion ImmGen fallida: %0d pruebas.",
+                   failed_tests);
         end
         else begin
             $display("Estado general: PASS");
-            $display("=================================");
+            $display("=================================================");
             $finish;
         end
 
